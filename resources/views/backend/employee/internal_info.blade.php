@@ -56,14 +56,11 @@
                                     @endcan
 
                                     {{-- <th>#</th> --}}
-                                    <th>@lang('EID')</th>
                                     <th>@lang('ID')</th>
                                     <th>@lang('labels.backend.teachers.fields.first_name')</th>
                                     <th>@lang('labels.backend.teachers.fields.last_name')</th>
                                     <th>@lang('labels.backend.teachers.fields.email')</th>
                                     <th>@lang('Department')</th>
-                                    <th>@lang('Position')</th>
-                                    <th style="width: 80px;">@lang('Gender')</th>
                                     <!-- <th>@lang('labels.backend.courses.fields.qr_code')</th> -->
                                     <th style="width: 80px;">@lang('labels.backend.teachers.fields.status')</th>
                                     <!-- @if (request('show_deleted') == 1)
@@ -172,10 +169,6 @@
                     @endif
                     // {data: "DT_RowIndex", name: 'DT_RowIndex', searchable: false, orderable:false},
                     {
-                        data: "emp_id",
-                        name: 'emp_id'
-                    },
-                    {
                         data: "id",
                         name: 'id'
                     },
@@ -194,14 +187,6 @@
                     {
                         data: "department",
                         name: 'department'
-                    },
-                    {
-                        data: "position",
-                        name: 'position'
-                    },
-                    {
-                        data: "gender",
-                        name: 'gender'
                     },
                     // {data: "qr_code", name: 'qr_code'},
                     {
