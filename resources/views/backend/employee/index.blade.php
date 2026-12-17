@@ -160,7 +160,7 @@
             </div>
 
             <!-- TABLE -->
-            <table id="myTable" class="custom-teacher-table table-striped" style="width: 1550px;">
+            <table id="myTable" class="custom-teacher-table table-striped" style="width: 100%;">
                 <thead>
                     <tr>
                         @can('category_delete')
@@ -172,12 +172,10 @@
                         @endcan
 
                         <th>{{ __('labels.general.sr_no') }}</th>
-                        <th>{{ __('admin_pages.employee.employee_id') }}</th>
                         <th>@lang('labels.backend.teachers.fields.first_name')</th>
                         <th>@lang('labels.backend.teachers.fields.last_name')</th>
                         <th>@lang('labels.backend.teachers.fields.email')</th>
                         <th>{{ __('admin_pages.auth_users.department') }}</th>
-                        <th>{{ __('position_pages.table.position_name') }}</th>
                         @if(request('show_deleted') != 1)
                         <th>@lang('labels.backend.teachers.fields.status')</th>
                         @endif
@@ -297,12 +295,10 @@
         @endif
     @endcan
     { data: "id", name: 'id' },
-    { data: "emp_id", name: 'emp_id' },
     { data: "first_name", name: 'first_name' },
     { data: "last_name", name: 'last_name' },
     { data: "email", name: 'email' },
     { data: "department", name: 'department' },
-    { data: "position", name: 'position' },
     @if (request('show_deleted') != 1)
     { data: "status", name: 'status' },
     @endif
