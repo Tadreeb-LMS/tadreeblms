@@ -48,7 +48,7 @@
                 </div>
             </div>
 
-            @if(auth()->user()->hasRole(config('access.users.admin_role')) || auth()->user()->can('certificate_reissue'))
+            @if($isReissueMode)
                 <div class="card mb-3">
                     <div class="card-header">@lang('labels.backend.certificates.reissue')</div>
                     <div class="card-body">

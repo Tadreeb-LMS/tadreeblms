@@ -121,17 +121,16 @@ class CertificateController extends Controller
             })
             ->addColumn('actions', function ($row) {
                 $viewUrl = route('admin.certificates.manage.show', $row->id);
-                $reissueUrl = route('admin.certificates.manage.reissue', $row->id);
+                // $reissueUrl = route('admin.certificates.manage.reissue', $row->id);
 
                 $viewAction = '<a href="' . $viewUrl . '" class="btn btn-sm add-btn mr-1">' . trans('labels.backend.certificates.view') . '</a>';
                 $reissueAction = '';
 
                 if ($this->hasCertificatePermission('certificate_reissue')) {
-                    $reissueAction = '<form method="POST" action="' . $reissueUrl . '" class="d-inline-block">'
-                        . csrf_field()
-                        . '<input type="hidden" name="notes" value="Reissued from certificate module">'
-                        . '<button type="submit" class="btn btn-sm cancel-btn" onclick="return confirm(\'' . trans('labels.backend.certificates.confirm_reissue') . '\')">' . trans('labels.backend.certificates.reissue') . '</button>'
-                        . '</form>';
+                    $reissueUrl = $viewUrl . '?mode=reissue';
+                    $reissueAction = '<a href="' . $reissueUrl . '" class="btn btn-sm cancel-btn">'
+                        . trans('labels.backend.certificates.reissue')
+                        . '</a>';
                 }
 
                 return $viewAction . $reissueAction;
@@ -143,7 +142,7 @@ class CertificateController extends Controller
     /**
      * Show a certificate details page for admins.
      */
-    public function show($id)
+    public function show(Request $request , $id)
     {
         abort_unless($this->hasCertificatePermission('certificate_view'), 403);
 
@@ -154,7 +153,9 @@ class CertificateController extends Controller
             'user_id' => $certificate->user_id,
         ]);
 
-        return view('backend.certificates.show', compact('certificate', 'previewUrl'));
+        $isReissueMode = $request->query('mode') === 'reissue'
+            && $this->hasCertificatePermission('certificate_reissue');
+        return view('backend.certificates.show', compact('certificate', 'previewUrl', 'isReissueMode'));
     }
 
     /**
