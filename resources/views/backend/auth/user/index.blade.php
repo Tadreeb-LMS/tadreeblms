@@ -178,25 +178,123 @@ $('#bulk-edit-btn').on('click', function () {
     $('#bulkEditModal').modal('show');
 });
 
+function showBulkNotification(type, message) {
+
+    if (window.toastr && typeof window.toastr[type] === 'function') {
+        window.toastr[type](message);
+    } else {
+        // Fallback when Toastr is unavailable
+        alert(message);
+    }
+}
 // Submit
+
+
 $('#bulk-edit-form').on('submit', function (e) {
     e.preventDefault();
+
+    var $form = $(this);
+    var $submitButton = $form.find('button[type="submit"]');
+
+    if ($submitButton.prop('disabled')) {
+        return;
+    }
+
+    if (selectedUsers.length === 0) {
+        showBulkNotification('warning', 'Please select at least one user.');
+        return;
+    }
+
+    var department = $form.find('[name="department_id"]').val();
+    var confirmed = $form.find('[name="confirmed"]').val();
+    var role = $form.find('[name="role"]').val();
+
+    if (!department && confirmed === '' && !role) {
+        showBulkNotification(
+            'warning',
+            'Please select at least one field to update.'
+        );
+        return;
+    }
+
+    $submitButton.prop('disabled', true).text('Updating...');
 
     $.ajax({
         url: "{{ route('admin.auth.users.bulk.update') }}",
         method: "POST",
+        timeout: 30000,
+
         data: {
-            _token: $('input[name=_token]').val(),
+            _token: $form.find('input[name="_token"]').val(),
             user_ids: selectedUsers,
-            department_id: $('select[name=department_id]').val(),
-            confirmed: $('select[name=confirmed]').val(),
-            role: $('select[name=role]').val()
+            department_id: department,
+            confirmed: confirmed,
+            role: role
         },
-        success: function () {
-            location.reload();
+
+        success: function (response) {
+
+            if (response.success) {
+
+                $('#bulkEditModal').modal('hide');
+
+                showBulkNotification(
+                    'success',
+                    response.message || 'Users updated successfully.'
+                );
+
+                selectedUsers = [];
+
+                $('#select-all').prop('checked', false);
+                $('.user-checkbox').prop('checked', false);
+
+                toggleButton();
+
+                $('#myTable').DataTable().ajax.reload(null, false);
+
+                $form[0].reset();
+
+            } else {
+
+                showBulkNotification(
+                    'error',
+                    response.message || 'Unable to update users.'
+                );
+            }
+        },
+
+        error: function (xhr, status) {
+
+            var message = 'Failed to update users. Please try again.';
+
+            if (status === 'timeout') {
+                message = 'Request timed out. Please check whether the update was completed before retrying.';
+            } else if (xhr.responseJSON) {
+
+                if (xhr.responseJSON.errors) {
+                    message = Object.values(xhr.responseJSON.errors)
+                        .flat()
+                        .join('\n');
+                } else if (xhr.responseJSON.message) {
+                    message = xhr.responseJSON.message;
+                }
+            }
+
+            showBulkNotification('error', message);
+
+            console.error('Bulk update error:', xhr.responseText);
+        },
+
+        complete: function () {
+
+            // Always restore the Update button
+            $submitButton.prop('disabled', false);
+            $submitButton.text('Update');
+
         }
     });
 });
+
 </script>
     <script>
         $(document).ready(function () {
