@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Hash;
 use App\Services\LicenseService;
 use App\Models\Department;
 use App\Models\EmployeeProfile;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Class UserController.
@@ -55,34 +57,74 @@ class UserController extends Controller
         return view('backend.auth.user.index', compact('roles', 'departments'));
     }
 
+
+
 public function bulkUpdate(Request $request)
 {
-    $users = User::whereIn('id', $request->user_ids)->get();
+    $validated = $request->validate([
+        'user_ids' => 'required|array|min:1',
+        'user_ids.*' => 'required|integer|distinct|exists:users,id',
+        'department_id' => [
+            'nullable',
+            'integer',
+            Rule::exists((new Department)->getTable(), 'id'),
+        ],
+        'confirmed' => 'nullable|in:0,1',
+        'role' => 'nullable|string|exists:roles,name',
+    ]);
 
-    foreach ($users as $user) {
-
-        // ✅ Update confirmed
-        if ($request->confirmed !== null && $request->confirmed !== '') {
-            $user->confirmed = $request->confirmed;
-            $user->save();
-        }
-
-        // ✅ Update department (CORRECT WAY)
-        if ($request->department_id) {
-            EmployeeProfile::updateOrCreate(
-                ['user_id' => $user->id],
-                ['department' => $request->department_id]
-            );
-        }
-
-        // ✅ Update role
-        if (!empty($request->role)) {
-            $user->syncRoles([$request->role]);
-        }
+    // Prevent empty bulk updates
+    if (
+        empty($validated['department_id']) &&
+        !array_key_exists('confirmed', $validated) &&
+        empty($validated['role'])
+    ) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Please select at least one field to update.',
+        ], 422);
     }
 
-    return response()->json(['success' => true]);
+    $users = User::whereIn('id', $validated['user_ids'])->get();
+
+    DB::transaction(function () use ($users, $validated) {
+
+        foreach ($users as $user) {
+
+            // Update confirmation status, including value 0
+            if (
+                array_key_exists('confirmed', $validated) &&
+                $validated['confirmed'] !== null
+            ) {
+                $user->confirmed = $validated['confirmed'];
+                $user->save();
+            }
+
+            // Update department
+            if (!empty($validated['department_id'])) {
+                EmployeeProfile::updateOrCreate(
+                    ['user_id' => $user->id],
+                    ['department' => $validated['department_id']]
+                );
+            }
+
+            // Update role
+            if (!empty($validated['role'])) {
+                $user->syncRoles([$validated['role']]);
+            }
+        }
+    });
+
+    $updatedCount = $users->count();
+
+    return response()->json([
+        'success' => true,
+        'updated_count' => $updatedCount,
+        'message' => $updatedCount . ' users updated successfully.',
+    ]);
 }
+
+
     /**
      * Display a listing of Courses via ajax DataTable.
      *
