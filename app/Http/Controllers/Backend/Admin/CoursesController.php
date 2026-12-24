@@ -1367,20 +1367,190 @@ $teachers = [$teacherId];
      *
      * @param Request $request
      */
-    public function massDestroy(Request $request)
-    {
-        if (!Gate::allows('course_delete')) {
-            return abort(401);
-        }
-        if ($request->input('ids')) {
-            $entries = Course::whereIn('id', $request->input('ids'))->get();
 
-            foreach ($entries as $entry) {
-                $entry->delete();
+
+public function bulkAction(Request $request)
+{
+    if (!Gate::allows('course_edit')) {
+        return response()->json([
+            'message' => 'You are not authorized to modify courses.'
+        ], 403);
+    }
+
+    $validated = $request->validate([
+        'ids' => 'required|array|min:1',
+        'ids.*' => 'required|integer|distinct|exists:courses,id',
+        'action' => 'required|in:category,publish,draft',
+        'category_id' => 'required_if:action,category|nullable|integer|exists:categories,id',
+    ]);
+
+    $courses = Course::whereIn('id', $validated['ids'])->get();
+
+    if ($courses->count() !== count(array_unique($validated['ids']))) {
+        return response()->json([
+            'message' => 'One or more selected courses are unavailable.'
+        ], 422);
+    }
+
+    $updatedCount = 0;
+    $skippedCourses = [];
+
+    if ($validated['action'] === 'category') {
+
+        $category = Category::where('status', 1)
+            ->findOrFail($validated['category_id']);
+
+        foreach ($courses as $course) {
+            $course->category_id = $category->id;
+            $course->save();
+
+            $updatedCount++;
+        }
+
+    } elseif ($validated['action'] === 'publish') {
+
+        foreach ($courses as $course) {
+
+            $course->published = 1;
+            $course->save();
+
+            $updatedCount++;
+        }
+
+    } elseif ($validated['action'] === 'draft') {
+
+        foreach ($courses as $course) {
+
+            $activeEnrollmentCount = SubscribeCourse::where(
+                'course_id',
+                $course->id
+            )->where('status', 1)->count();
+
+            if ($activeEnrollmentCount > 0) {
+                $skippedCourses[] = $course->title;
+                continue;
             }
+
+            $course->published = -1;
+            $course->save();
+
+            $updatedCount++;
         }
     }
 
+    return response()->json([
+        'message' => $updatedCount . ' course(s) updated successfully.',
+        'updated_count' => $updatedCount,
+        'skipped_count' => count($skippedCourses),
+        'skipped_courses' => $skippedCourses,
+    ]);
+}
+
+
+
+public function bulkUpdate(Request $request)
+{
+    if (!Gate::allows('course_edit')) {
+        return response()->json([
+            'message' => 'You are not authorized to edit courses.'
+        ], 403);
+    }
+
+    $validated = $request->validate([
+        'ids' => 'required|array|min:1',
+        'ids.*' => 'required|integer|distinct|exists:courses,id',
+        'course_lang' => 'nullable|string|max:50',
+        'price' => 'nullable|numeric|min:0',
+        'include_in_kpi' => 'nullable|in:0,1',
+    ]);
+
+    $updates = [];
+
+    if ($request->filled('course_lang')) {
+        $updates['course_lang'] = $validated['course_lang'];
+    }
+
+    if ($request->filled('price')) {
+        $updates['price'] = $validated['price'];
+    }
+
+    if ($request->has('include_in_kpi') &&
+        $request->input('include_in_kpi') !== '') {
+        $updates['include_in_kpi'] = $validated['include_in_kpi'];
+    }
+
+    if (empty($updates)) {
+        return response()->json([
+            'message' => 'Please provide at least one field to update.'
+        ], 422);
+    }
+
+    $courses = Course::whereIn('id', $validated['ids'])->get();
+
+    if ($courses->count() !== count(array_unique($validated['ids']))) {
+        return response()->json([
+            'message' => 'One or more selected courses are unavailable.'
+        ], 422);
+    }
+
+    foreach ($courses as $course) {
+        $course->fill($updates);
+        $course->save();
+    }
+
+    return response()->json([
+        'message' => $courses->count() . ' course(s) updated successfully.',
+        'updated_count' => $courses->count(),
+    ]);
+}
+
+    
+/**
+ * Delete all selected courses at once.
+ */
+
+public function massDestroy(Request $request)
+{
+    if (!Gate::allows('course_delete')) {
+        return response()->json([
+            'message' => 'You are not authorized to delete courses.'
+        ], 403);
+    }
+
+    $validated = $request->validate([
+        'ids' => 'required|array|min:1',
+        'ids.*' => 'required|integer|distinct|exists:courses,id',
+    ]);
+
+    $courses = Course::whereIn('id', $validated['ids'])->get();
+
+    $deletedCount = 0;
+    $skippedCourses = [];
+
+    foreach ($courses as $course) {
+
+        // Do not delete courses with enrolled students.
+        if ($course->students()->exists()) {
+            $skippedCourses[] = $course->title;
+            continue;
+        }
+
+        $course->delete();
+
+        $deletedCount++;
+    }
+
+    $message = $deletedCount > 0
+        ? $deletedCount . ' course(s) deleted successfully.'
+        : 'No courses were deleted. Selected courses may have enrolled students.';
+
+    return response()->json([
+        'message' => $message,
+        'deleted_count' => $deletedCount,
+        'skipped_count' => count($skippedCourses),
+        'skipped_courses' => $skippedCourses,
+    ]);
+}
 
     /**
      * Restore Course from storage.
