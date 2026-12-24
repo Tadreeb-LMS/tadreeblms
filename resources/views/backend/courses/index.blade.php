@@ -79,6 +79,77 @@
             </div>
 
             <div class="table-responsive">
+                @if(auth()->user()->can('course_edit') || auth()->user()->can('course_delete'))
+                    @if (request('show_deleted') != 1)
+                        <div id="course-bulk-toolbar"
+                            class="d-flex align-items-center mb-3"
+                            style="display:none; gap:12px;">
+
+                            <strong id="selected-course-count">
+                                0 courses selected
+                            </strong>
+
+                            <div class="dropdown">
+                                <button class="btn btn-primary dropdown-toggle"
+                                        type="button"
+                                        id="courseBulkActions"
+                                        data-toggle="dropdown"
+                                        aria-haspopup="true"
+                                        aria-expanded="false">
+                                    <i class="fa fa-tasks"></i>
+                                    Bulk Actions
+                                </button>
+
+                                <div class="dropdown-menu"
+                                    aria-labelledby="courseBulkActions">
+
+                                    @if(auth()->user()->can('course_edit') || auth()->user()->can('course_delete'))
+                                        <a class="dropdown-item"
+                                        href="javascript:void(0)"
+                                        data-bulk-action="edit">
+                                            <i class="fa fa-edit"></i>
+                                            Edit Selected Courses
+                                        </a>
+
+                                        <a class="dropdown-item"
+                                        href="javascript:void(0)"
+                                        data-bulk-action="category">
+                                            <i class="fa fa-folder"></i>
+                                            Change Category
+                                        </a>
+
+                                        <a class="dropdown-item"
+                                        href="javascript:void(0)"
+                                        data-bulk-action="publish">
+                                            <i class="fa fa-check-circle"></i>
+                                            Publish
+                                        </a>
+
+                                        <a class="dropdown-item"
+                                        href="javascript:void(0)"
+                                        data-bulk-action="draft">
+                                            <i class="fa fa-file"></i>
+                                            Move to Draft
+                                        </a>
+                                    @endcan
+
+                                    @if(auth()->user()->can('course_edit') || auth()->user()->can('course_delete'))
+                                        <div class="dropdown-divider"></div>
+
+                                        <a class="dropdown-item text-danger"
+                                        href="javascript:void(0)"
+                                        data-bulk-action="delete">
+                                            <i class="fa fa-trash"></i>
+                                            Delete Selected Courses
+                                        </a>
+                                    @endcan
+
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                @endcan
+
                 <div class="d-block">
                     <ul class="list-inline">
                         <li class="list-inline-item">
@@ -93,12 +164,11 @@
                     </ul>
                 </div>
 
-
                 <table id="myTable"
                     class="table custom-teacher-table table-striped  @can('course_delete') @if (request('show_deleted') != 1) dt-select @endif @endcan" style="width: 2100px;">
                     <thead>
                         <tr>
-                            @can('course_delete')
+                            @if(auth()->user()->can('course_edit') || auth()->user()->can('course_delete'))
                                 @if (request('show_deleted') != 1)
                                     <th style="text-align:center;"><input type="checkbox" class="mass" id="select-all" /></th>
                                 @endif
@@ -181,6 +251,122 @@
     </div>
 </div>
 @endif
+
+<div class="modal fade" id="bulkEditCourseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Selected Courses</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    &times;
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <p id="bulk-edit-count"></p>
+
+                <div class="form-group">
+                    <label>Course Language</label>
+                    <input type="text"
+                           id="bulk_course_lang"
+                           class="form-control"
+                           placeholder="Leave blank to keep unchanged">
+                </div>
+
+                <div class="form-group">
+                    <label>Course Price</label>
+                    <input type="number"
+                           id="bulk_course_price"
+                           class="form-control"
+                           min="0"
+                           step="0.01"
+                           placeholder="Leave blank to keep unchanged">
+                </div>
+
+                <div class="form-group">
+                    <label>Include in KPI</label>
+                    <select id="bulk_include_in_kpi"
+                            class="form-control">
+                        <option value="">Unchanged</option>
+                        <option value="1">Yes</option>
+                        <option value="0">No</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button"
+                        id="saveBulkCourseEdit"
+                        class="btn btn-primary">
+                    Update Courses
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bulkCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Change Course Category</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    &times;
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <p id="bulk-category-count"></p>
+
+                <label>Select New Category</label>
+
+                <select id="bulk_category_id" class="form-control">
+                    <option value="">Select Category</option>
+
+                    @foreach($categories as $id => $name)
+                        <option value="{{ $id }}">
+                            {{ $name }}
+                        </option>
+                    @endforeach
+
+                </select>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button"
+                        id="saveBulkCategory"
+                        class="btn btn-primary">
+                    Update Category
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
 @stop
 
 @push('after-scripts')
@@ -293,7 +479,7 @@ window.addEventListener('load', function () {
                     }
                 },
                 columns: [
-                    @can('course_delete')
+                    @if(auth()->user()->can('course_edit') || auth()->user()->can('course_delete'))
                     @if (request('show_deleted') != 1)
                         {
                             "data": function(data) {
@@ -413,7 +599,7 @@ window.addEventListener('load', function () {
                         orderable: false
                     }
                 ],
-                @can('course_delete')
+                @if(auth()->user()->can('course_edit') || auth()->user()->can('course_delete'))
                 @if (request('show_deleted') != 1)
                     columnDefs: [{
                             "width": "5%",
@@ -437,10 +623,10 @@ window.addEventListener('load', function () {
                 },
   
                 drawCallback: function () {
-                    // Re-bind delete confirmation handlers after DataTables redraw.
                     if (typeof addDeleteForms === 'function') {
                         addDeleteForms();
                     }
+                    updateCourseBulkToolbar();
                 },
                 createdRow: function(row, data, dataIndex) {
                     $(row).attr('data-entry-id', data.id);
@@ -456,7 +642,382 @@ window.addEventListener('load', function () {
                     search:"",
     
                 }
-            }); 
+            });
+
+            // =======================================
+            // COURSE BULK ACTIONS
+            // ========================================
+
+            // Get selected course IDs
+            function getSelectedCourseIds() {
+                return $('#myTable tbody .single:checked')
+                    .map(function () {
+                        return $(this).val();
+                    })
+                    .get();
+            }
+
+            // Update toolbar
+            function updateCourseBulkToolbar() {
+
+                let selectedIds = getSelectedCourseIds();
+
+                $('#selected-course-count').text(
+                    selectedIds.length + ' courses selected'
+                );
+
+                $('#course-bulk-toolbar').toggle(selectedIds.length > 0);
+
+                return selectedIds;
+            }
+
+            // Select All checkbox
+            $(document).on('change', '#select-all', function () {
+
+                let checked = $(this).is(':checked');
+
+                $('#myTable tbody .single').prop('checked', checked);
+
+                updateCourseBulkToolbar();
+            });
+
+            // Individual checkbox
+            $(document).on('change', '#myTable tbody .single', function () {
+
+                let total = $('#myTable tbody .single').length;
+                let selected = $('#myTable tbody .single:checked').length;
+
+                $('#select-all').prop(
+                    'checked',
+                    total > 0 && total === selected
+                );
+
+                updateCourseBulkToolbar();
+            });
+
+            // Clear selection and refresh table
+            function refreshCourseTable() {
+
+                $('#select-all').prop('checked', false);
+
+                $('#myTable tbody .single').prop('checked', false);
+
+                $('#myTable').DataTable().ajax.reload(function () {
+                    updateCourseBulkToolbar();
+                }, false);
+
+                updateCourseBulkToolbar();
+            }
+
+            // Show AJAX errors
+            function showBulkError(xhr) {
+
+                let message = 'Something went wrong.';
+
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    message = xhr.responseJSON.message;
+                }
+
+                if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    let errors = Object.values(xhr.responseJSON.errors).flat();
+                    message = errors.join('<br>');
+                }
+
+                toastr.error(message);
+            }
+
+            // ========================================
+            // EDIT SELECTED COURSES
+            // ========================================
+
+            $(document).on('click', '[data-bulk-action="edit"]', function (e) {
+
+                e.preventDefault();
+
+                let ids = getSelectedCourseIds();
+
+                if (!ids.length) {
+                    toastr.warning('Please select courses first.');
+                    return;
+                }
+
+                $('#bulk-edit-count').text(
+                    ids.length + ' courses selected'
+                );
+
+                $('#bulk_course_lang').val('');
+                $('#bulk_course_price').val('');
+                $('#bulk_include_in_kpi').val('');
+
+                $('#bulkEditCourseModal').modal('show');
+            });
+
+            // Save bulk edit
+            $('#saveBulkCourseEdit').on('click', function () {
+
+                let ids = getSelectedCourseIds();
+                let button = $(this);
+
+                if (!ids.length) {
+                    toastr.warning('Please select courses first.');
+                    return;
+                }
+
+                $.ajax({
+
+                    url: '{{ route("admin.courses.bulk_update") }}',
+
+                    type: 'POST',
+
+                    dataType: 'json',
+
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        ids: ids,
+                        course_lang: $('#bulk_course_lang').val(),
+                        price: $('#bulk_course_price').val(),
+                        include_in_kpi: $('#bulk_include_in_kpi').val()
+                    },
+
+                    beforeSend: function () {
+                        button.prop('disabled', true).text('Updating...');
+                    },
+
+                    success: function (response) {
+
+                        toastr.success(response.message);
+
+                        $('#bulkEditCourseModal').modal('hide');
+
+                        refreshCourseTable();
+                    },
+
+                    error: function (xhr) {
+                        showBulkError(xhr);
+                    },
+
+                    complete: function () {
+                        button.prop('disabled', false).text('Update Courses');
+                    }
+
+                });
+            });
+
+            // ========================================
+            // CHANGE CATEGORY
+            // ========================================
+
+            $(document).on('click', '[data-bulk-action="category"]', function (e) {
+
+                e.preventDefault();
+
+                let ids = getSelectedCourseIds();
+
+                if (!ids.length) {
+                    toastr.warning('Please select courses first.');
+                    return;
+                }
+
+                $('#bulk-category-count').text(
+                    ids.length + ' courses selected'
+                );
+
+                $('#bulk_category_id').val('');
+
+                $('#bulkCategoryModal').modal('show');
+            });
+
+            // Save category
+            $('#saveBulkCategory').on('click', function () {
+
+                let ids = getSelectedCourseIds();
+                let categoryId = $('#bulk_category_id').val();
+                let button = $(this);
+
+                if (!ids.length) {
+                    toastr.warning('Please select courses first.');
+                    return;
+                }
+
+                if (!categoryId) {
+                    toastr.warning('Please select a category.');
+                    return;
+                }
+
+                button.prop('disabled', true).text('Updating...');
+
+                $.ajax({
+
+                    url: '{{ route("admin.courses.bulk_action") }}',
+
+                    type: 'POST',
+
+                    dataType: 'json',
+
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        ids: ids,
+                        action: 'category',
+                        category_id: categoryId
+                    },
+
+                    success: function (response) {
+
+                        toastr.success(response.message);
+
+                        $('#bulkCategoryModal').modal('hide');
+
+                        refreshCourseTable();
+                    },
+
+                    error: function (xhr) {
+                        showBulkError(xhr);
+                    },
+
+                    complete: function () {
+                        button.prop('disabled', false).text('Update Category');
+                    }
+
+                });
+            });
+
+            // ========================================
+            // PUBLISH / MOVE TO DRAFT
+            // ========================================
+
+            function executeCourseBulkAction(action) {
+
+                let ids = getSelectedCourseIds();
+
+                if (!ids.length) {
+                    toastr.warning('Please select courses first.');
+                    return;
+                }
+
+                let actionMessages = {
+                    publish: 'Are you sure you want to publish selected courses?',
+                    draft: 'Are you sure you want to move selected courses to Draft?'
+                };
+
+                if (!confirm(actionMessages[action])) {
+                    return;
+                }
+
+                $.ajax({
+
+                    url: '{{ route("admin.courses.bulk_action") }}',
+
+                    type: 'POST',
+
+                    dataType: 'json',
+
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        ids: ids,
+                        action: action
+                    },
+
+                    success: function (response) {
+
+                        if (response.updated_count > 0) {
+                            toastr.success(response.message);
+                        } else {
+                            toastr.warning(response.message);
+                        }
+
+                        if (response.skipped_count > 0) {
+                            toastr.warning(
+                                response.skipped_count +
+                                ' course(s) were skipped.'
+                            );
+                        }
+
+                        refreshCourseTable();
+                    },
+
+                    error: function (xhr) {
+                        showBulkError(xhr);
+                    }
+
+                });
+            }
+
+            // Publish
+            $(document).on('click', '[data-bulk-action="publish"]', function (e) {
+
+                e.preventDefault();
+
+                executeCourseBulkAction('publish');
+            });
+
+            // Move to Draft
+            $(document).on('click', '[data-bulk-action="draft"]', function (e) {
+
+                e.preventDefault();
+
+                executeCourseBulkAction('draft');
+            });
+
+            // ========================================
+            // DELETE SELECTED COURSES
+            // ========================================
+
+            $(document).on('click', '[data-bulk-action="delete"]', function (e) {
+
+                e.preventDefault();
+
+                let ids = getSelectedCourseIds();
+
+                if (!ids.length) {
+                    toastr.warning('Please select courses first.');
+                    return;
+                }
+
+                if (!confirm(
+                    'Are you sure you want to delete ' +
+                    ids.length + ' selected courses?'
+                )) {
+                    return;
+                }
+
+                $.ajax({
+
+                    url: '{{ route("admin.courses.mass_destroy") }}',
+
+                    type: 'POST',
+
+                    dataType: 'json',
+
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        ids: ids
+                    },
+
+                    success: function (response) {
+
+                        if (response.deleted_count > 0) {
+                            toastr.success(response.message);
+                        } else {
+                            toastr.warning(response.message);
+                        }
+
+                        if (response.skipped_count > 0) {
+                            toastr.warning(
+                                response.skipped_count +
+                                ' course(s) could not be deleted.'
+                            );
+                        }
+
+                        refreshCourseTable();
+                    },
+
+                    error: function (xhr) {
+                        showBulkError(xhr);
+                    }
+
+                });
+
+            });
            
             $('#btn_filter').on('click', function (e) {
                 e.preventDefault();
@@ -482,6 +1043,7 @@ window.addEventListener('load', function () {
             });
         });
 
+        
         $(document).on('click', '.copy-offline-link', function (e) {
             e.preventDefault();
             //alert("hi")
@@ -498,6 +1060,8 @@ window.addEventListener('load', function () {
             }
             document.body.removeChild(tempInput);
         });
+
+       
         
     </script>
 @endpush

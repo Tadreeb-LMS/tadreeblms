@@ -397,6 +397,8 @@ Route::post('get-courses-by-course-type', ['uses' => 'Admin\AssessmentAccountsCo
 
 Route::get('get-courses-data', ['uses' => 'Admin\CoursesController@getData', 'as' => 'courses.get_data']);
 Route::post('courses_mass_destroy', ['uses' => 'Admin\CoursesController@massDestroy', 'as' => 'courses.mass_destroy']);
+Route::post('courses_bulk_action', ['uses' => 'Admin\CoursesController@bulkAction', 'as' => 'courses.bulk_action']);
+Route::post('courses_bulk_update', ['uses' => 'Admin\CoursesController@bulkUpdate', 'as' => 'courses.bulk_update']);
 Route::post('courses_restore/{id}', ['uses' => 'Admin\CoursesController@restore', 'as' => 'courses.restore']);
 Route::delete('courses_perma_del/{id}', ['uses' => 'Admin\CoursesController@perma_del', 'as' => 'courses.perma_del']);
 Route::post('course-save-sequence', ['uses' => 'Admin\CoursesController@saveSequence', 'as' => 'courses.saveSequence']);
