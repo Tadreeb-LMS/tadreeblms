@@ -23414,7 +23414,6 @@ div.dt-buttons {
 .addi-info i{ font-size: 20px; color: #004cd6;}
 .user-clist h5{ margin:10px 0 0; font-size: 16px;}
 .course-author .flex{ display:flex; align-items: center; gap: 5px;}
-.sidebar .sidebar-nav{overflow: unset !important;}
 .duedate {
     padding: 10px 0;
     display: flex;
