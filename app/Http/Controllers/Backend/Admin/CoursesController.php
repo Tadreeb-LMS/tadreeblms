@@ -369,6 +369,14 @@ class CoursesController extends Controller
             //     return $lesson;
             // })
             ->addColumn('lessons', function ($q) {
+                if ($q->trashed()) {
+                    return '<a href="javascript:void(0)"
+                        class="trashed-course-notice text-muted"
+                        title="This course is in Trash. Restore the course before managing its content."
+                        data-message="This course is in Trash. Restore the course before managing its content.">
+                        View
+                    </a>';
+                }
     // Lessons (modules) only apply to E-Learning (Online) courses.
     // Live-Online and Live-Classroom (E-Live) courses are delivered via
     // live sessions and do not support lesson creation, so the "Create"
@@ -392,19 +400,16 @@ class CoursesController extends Controller
         ';
     return $dropdown;
 })
-            // ->addColumn('tests', function ($q) {
-            //     $total_tests = $q->total_tests_published()->count();
-
-            //     $lesson = '';
-            //     if($total_tests == 0) {
-            //         $lesson = '<a href="' . route('admin.tests.create', ['course_id' => $q->id]) . '" class="btn btn-success mb-1"><i class="fa fa-plus-circle"></i>   </a>';
-            //     } else {
-            //         $lesson .=  '<a href="' . route('admin.tests.index', ['course_id' => $q->id]) . '" class="btn mb-1 btn-warning text-white"> <span class=""> '. $total_tests. '</span> <i class="fa fa-arrow-circle-right"></a>';
-            //     }
-                
-            //     return $lesson;
-            // })
+        
             ->addColumn('tests', function ($q) {
+                if ($q->trashed()) {
+                    return '<a href="javascript:void(0)"
+                        class="trashed-course-notice text-muted"
+                        title="This course is in Trash. Restore the course before managing its content."
+                        data-message="This course is in Trash. Restore the course before managing its content.">
+                        View
+                    </a>';
+                }
     $total_tests = $q->total_tests_published()->count();
 
    if ($total_tests == 0) {
@@ -430,6 +435,14 @@ class CoursesController extends Controller
             //     return QrCode::size(80)->generate(url('register/course/' . $q->id));
             // })
           ->addColumn('qr_code', function ($q) {
+            if ($q->trashed()) {
+                    return '<a href="javascript:void(0)"
+                        class="trashed-course-notice text-muted"
+                        title="This course is in Trash. Restore the course before managing its content."
+                        data-message="This course is in Trash. Restore the course before managing its content.">
+                        View
+                    </a>';
+                }
     $modalId = 'qrModal_' . $q->id;
     $qrCodeHtml = \QrCode::size(200)->generate(url('register/course/' . $q->id));
 
@@ -523,10 +536,26 @@ class CoursesController extends Controller
                 return $q->course_all_lesson_duration;
             })
             ->addColumn('assignment', function ($q) {
+                if ($q->trashed()) {
+                    return '<a href="javascript:void(0)"
+                        class="trashed-course-notice text-muted"
+                        title="This course is in Trash. Restore the course before managing its content."
+                        data-message="This course is in Trash. Restore the course before managing its content.">
+                        View
+                    </a>';
+                }
                 //$total_tests = $q->total_tests_published()->count();
                 return $q->assesmentLink;
             })
             ->addColumn('total_students_enrolled', function ($q) {
+                if ($q->trashed()) {
+                    return '<a href="javascript:void(0)"
+                        class="trashed-course-notice text-muted"
+                        title="This course is in Trash. Restore the course before managing its content."
+                        data-message="This course is in Trash. Restore the course before managing its content.">
+                        View
+                    </a>';
+                }
 
                 return '<a class="viewiconbtn"  href="' . route('admin.enrolled_student', ['course_id' => $q->id]) . '"> (' . CustomHelper::totalEnrolled($q->id) . ') <br>   <i class="fa fa-eye ml-1" aria-hidden="true"></i>   </a>';
             })
