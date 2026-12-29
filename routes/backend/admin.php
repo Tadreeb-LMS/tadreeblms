@@ -439,6 +439,8 @@ Route::get('course-feedback-questions/edit/{id}', 'Admin\CourseFeedbackControlle
 Route::post('course-feedback-questions/update', 'Admin\CourseFeedbackController@update');
 Route::get('get-lessons-data', ['uses' => 'Admin\LessonsController@getData', 'as' => 'lessons.get_data']);
 Route::post('lessons_mass_destroy', ['uses' => 'Admin\LessonsController@massDestroy', 'as' => 'lessons.mass_destroy']);
+Route::post('lessons_mass_update', ['uses' => 'Admin\LessonsController@massUpdate','as' => 'lessons.mass_update']);
+Route::post('lessons_bulk_status', ['uses' => 'Admin\LessonsController@bulkStatus', 'as' => 'lessons.bulk_status']);
 Route::post('lessons_restore/{id}', ['uses' => 'Admin\LessonsController@restore', 'as' => 'lessons.restore']);
 Route::delete('lessons_perma_del/{id}', ['uses' => 'Admin\LessonsController@perma_del', 'as' => 'lessons.perma_del']);
 
