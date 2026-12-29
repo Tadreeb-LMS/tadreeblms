@@ -996,14 +996,136 @@ class LessonsController extends Controller
     public function massDestroy(Request $request)
     {
         if (!Gate::allows('lesson_delete')) {
-            return abort(401);
+            return response()->json([
+                'message' => 'You are not authorized to delete lessons.'
+            ], 403);
         }
 
-        if ($request->input('ids')) {
-            Lesson::whereIn('id', $request->input('ids'))->get()->each->delete();
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct|exists:lessons,id',
+        ]);
+
+        $lessons = Lesson::whereIn('id', $validated['ids'])->get();
+
+        if ($lessons->count() !== count($validated['ids'])) {
+            return response()->json([
+                'message' => 'One or more lessons are unavailable.'
+            ], 422);
         }
+
+        DB::transaction(function () use ($lessons) {
+            foreach ($lessons as $lesson) {
+                $lesson->chapterStudents()
+                    ->where('course_id', $lesson->course_id)
+                    ->forceDelete();
+
+                $lesson->delete();
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Selected lessons deleted successfully.',
+            'deleted_count' => $lessons->count(),
+        ]);
     }
 
+    public function massUpdate(Request $request)
+    {
+        if (!Gate::allows('lesson_edit')) {
+            return response()->json([
+                'message' => 'You are not authorized to edit lessons.'
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct|exists:lessons,id',
+            'published' => 'nullable|in:0,1',
+            'free_lesson' => 'nullable|in:0,1',
+            'duration' => 'nullable|integer|min:0',
+        ]);
+
+        $fields = collect([
+            'published',
+            'free_lesson',
+            'duration',
+        ])->filter(function ($field) use ($validated) {
+            return array_key_exists($field, $validated)
+                && $validated[$field] !== null
+                && $validated[$field] !== '';
+        });
+
+        if ($fields->isEmpty()) {
+            return response()->json([
+                'message' => 'Please select at least one field to update.'
+            ], 422);
+        }
+
+        $lessons = Lesson::whereIn('id', $validated['ids'])->get();
+
+        if ($lessons->count() !== count($validated['ids'])) {
+            return response()->json([
+                'message' => 'One or more lessons are unavailable.'
+            ], 422);
+        }
+
+        DB::transaction(function () use ($lessons, $fields, $validated) {
+            foreach ($lessons as $lesson) {
+                foreach ($fields as $field) {
+                    $lesson->{$field} = $validated[$field];
+                }
+
+                $lesson->save();
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Selected lessons updated successfully.',
+            'updated_count' => $lessons->count(),
+        ]);
+    }
+
+
+    public function bulkStatus(Request $request)
+    {
+        if (!Gate::allows('lesson_edit')) {
+            return response()->json([
+                'message' => 'You are not authorized to edit lessons.'
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct|exists:lessons,id',
+            'published' => 'required|in:0,1',
+        ]);
+
+        $lessons = Lesson::whereIn('id', $validated['ids'])->get();
+
+        if ($lessons->count() !== count($validated['ids'])) {
+            return response()->json([
+                'message' => 'One or more lessons are unavailable.'
+            ], 422);
+        }
+
+        DB::transaction(function () use ($lessons, $validated) {
+            foreach ($lessons as $lesson) {
+                $lesson->published = (int) $validated['published'];
+                $lesson->save();
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['published'] == 1
+                ? 'Selected lessons published successfully.'
+                : 'Selected lessons unpublished successfully.',
+            'updated_count' => $lessons->count(),
+        ]);
+    }
     public function restore($id)
     {
         if (!Gate::allows('lesson_delete')) {
